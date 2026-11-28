@@ -282,6 +282,20 @@ function selectSave(name) {
   renderSaves();
 }
 
+let refreshing = null;
+
+function refreshAll() {
+  refreshing ??= (async () => {
+    try {
+      await refreshGroups();
+      await refreshSaves();
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
 async function refreshSaves() {
   if (!state.group) {
     state.saves = [];
@@ -483,6 +497,7 @@ function onKey(e) {
   }
   if (e.key === "F5") {
     e.preventDefault();
+    refreshAll();
     return;
   }
   if (typing && e.key === "Enter" && document.activeElement.id === "search") {
@@ -527,6 +542,8 @@ function bind() {
   $("btn-open-save").onclick = () => openFolder(state.config.saveDir);
   $("btn-open-library").onclick = () => openFolder(state.config.libraryDir);
   $("btn-new-group").onclick = newGroup;
+  $("btn-refresh").onclick = refreshAll;
+  window.addEventListener("focus", refreshAll);
   $("btn-rename-group").onclick = () => renameGroup();
   $("btn-delete-group").onclick = deleteGroup;
   $("btn-import").onclick = importSave;

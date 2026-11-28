@@ -50,6 +50,7 @@ Grab the latest build from the [Releases](../../releases) page.
 | Ctrl+S | Import current save |
 | Ctrl+N | New group |
 | Ctrl+F | Search |
+| F5 | Refresh groups and saves (also happens when the window regains focus) |
 | ↑ / ↓ | Select save |
 | F2 | Rename save |
 | Delete | Delete save |
