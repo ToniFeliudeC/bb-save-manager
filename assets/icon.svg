@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#202022"/>
+      <stop offset="1" stop-color="#0a0a0b"/>
+    </radialGradient>
+    <radialGradient id="moon" cx="42%" cy="38%" r="65%">
+      <stop offset="0" stop-color="#f6f6f4"/>
+      <stop offset="0.55" stop-color="#bdbdbf"/>
+      <stop offset="1" stop-color="#6a6a6e"/>
+    </radialGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#bg)"/>
+  <rect x="34" y="34" width="444" height="444" rx="80" fill="none" stroke="#8c8c90" stroke-width="6" opacity="0.8"/>
+  <circle cx="256" cy="222" r="128" fill="url(#moon)"/>
+  <circle cx="256" cy="222" r="128" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/>
+  <path fill="#0a0a0b" d="M70 430 L70 372 L104 372 L104 330 L118 300 L132 330 L132 372 L162 372 L162 300 L178 250 L194 300 L194 360 L222 360 L222 280 L242 210 L256 150 L270 210 L290 280 L290 360 L318 360 L318 300 L334 250 L350 300 L350 372 L380 372 L380 330 L394 300 L408 330 L408 372 L442 372 L442 430 Z"/>
+  <rect x="70" y="420" width="372" height="20" fill="#0a0a0b"/>
+</svg>
