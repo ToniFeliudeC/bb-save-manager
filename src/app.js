@@ -16,6 +16,74 @@ function toast(message, isError = false) {
   setTimeout(() => el.remove(), isError ? 5600 : 3200);
 }
 
+function formatDate(ms) {
+  if (!ms) return "";
+  return new Date(ms).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function modal({ title, text = "", input, textarea, select, list, okLabel = "Confirm", danger = false }) {
+  const dialog = $("modal");
+  const inputEl = $("modal-input");
+  const textareaEl = $("modal-textarea");
+  const selectEl = $("modal-select");
+  const listEl = $("modal-list");
+  const okEl = $("modal-ok");
+  let picked = null;
+
+  $("modal-title").textContent = title;
+  $("modal-text").textContent = text;
+  $("modal-text").classList.toggle("hidden", !text);
+  inputEl.classList.toggle("hidden", input === undefined);
+  inputEl.value = input ?? "";
+  textareaEl.classList.toggle("hidden", textarea === undefined);
+  textareaEl.value = textarea ?? "";
+  selectEl.classList.toggle("hidden", !select);
+  selectEl.replaceChildren(
+    ...(select || []).map((value) => Object.assign(document.createElement("option"), { value, textContent: value })),
+  );
+  listEl.classList.toggle("hidden", !list);
+  listEl.replaceChildren(
+    ...(list || []).map((item) => {
+      const li = document.createElement("li");
+      const small = document.createElement("small");
+      small.textContent = item.sub;
+      li.append(small, item.label);
+      li.onclick = () => {
+        picked = item.value;
+        listEl.querySelectorAll("li").forEach((el) => el.classList.toggle("active", el === li));
+      };
+      li.ondblclick = () => {
+        picked = item.value;
+        dialog.close("ok");
+      };
+      return li;
+    }),
+  );
+  okEl.textContent = okLabel;
+  okEl.className = danger ? "strong" : "primary";
+
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      if (dialog.returnValue !== "ok") return resolve(null);
+      if (input !== undefined) return resolve(inputEl.value.trim() || null);
+      if (textarea !== undefined) return resolve(textareaEl.value);
+      if (select) return resolve(selectEl.value);
+      if (list) return resolve(picked);
+      resolve(true);
+    };
+    dialog.returnValue = "";
+    dialog.showModal();
+    if (input !== undefined) inputEl.select();
+    if (textarea !== undefined) textareaEl.focus();
+  });
+}
+
 async function call(command, args = {}) {
   try {
     return await invoke(command, args);
@@ -47,6 +115,28 @@ async function pickSaveDir() {
   renderConfig();
 }
 
+async function detectSaveDir() {
+  const candidates = await call("detect_save_dirs");
+  if (!candidates.length) {
+    toast("No Bloodborne saves found in the usual shadPS4 or bbport places. Pick the folder by hand.", true);
+    return;
+  }
+  const path = await modal({
+    title: "Found save folders",
+    text: "Pick the folder your game writes to.",
+    list: candidates.map((c) => ({
+      value: c.path,
+      label: c.path,
+      sub: `${c.sources.join(" + ")} \u2022 ${formatDate(c.modified)}`,
+    })),
+    okLabel: "Use folder",
+  });
+  if (!path) return;
+  state.config = await call("set_save_dir", { path });
+  renderConfig();
+  toast("Save folder set.");
+}
+
 async function pickLibraryDir() {
   const path = await pickFolder(state.config.libraryDir);
   if (!path) return;
@@ -60,6 +150,7 @@ function openFolder(path) {
 
 function bind() {
   $("btn-pick-save").onclick = pickSaveDir;
+  $("btn-detect").onclick = detectSaveDir;
   $("btn-pick-library").onclick = pickLibraryDir;
   $("btn-open-save").onclick = () => openFolder(state.config.saveDir);
   $("btn-open-library").onclick = () => openFolder(state.config.libraryDir);

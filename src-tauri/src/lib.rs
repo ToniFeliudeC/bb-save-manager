@@ -1,4 +1,5 @@
 mod config;
+mod detect;
 
 use config::Config;
 use std::path::PathBuf;
@@ -43,6 +44,11 @@ fn set_library_dir(app: AppHandle, state: State<AppState>, path: PathBuf) -> Cmd
 }
 
 #[tauri::command]
+fn detect_save_dirs(app: AppHandle) -> Vec<detect::Candidate> {
+    detect::find(&app)
+}
+
+#[tauri::command]
 fn open_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
     if !path.is_dir() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -57,7 +63,13 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let config = config::load(app.handle());
+            let mut config = config::load(app.handle());
+            if config.save_dir.is_none() {
+                if let [only] = detect::find(app.handle()).as_slice() {
+                    config.save_dir = Some(only.path.clone());
+                    config::store(app.handle(), &config)?;
+                }
+            }
             app.manage(AppState {
                 config: Mutex::new(config),
             });
@@ -67,6 +79,7 @@ pub fn run() {
             get_config,
             set_save_dir,
             set_library_dir,
+            detect_save_dirs,
             open_folder
         ])
         .run(tauri::generate_context!())
