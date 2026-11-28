@@ -303,3 +303,12 @@ pub fn load_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> Re
     clear_dir(&target)?;
     copy_contents(&source, &target)
 }
+
+pub fn replace_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> Res<()> {
+    let dir = save_dir_in(library, group, name)?;
+    let meta = Meta {
+        note: read_meta(&dir).note,
+        created: now_ms(),
+    };
+    snapshot(save_dir, &dir, &meta)
+}

@@ -281,6 +281,21 @@ async function loadSave(group = state.group, name = state.selected) {
   toast(`Loaded "${name}". The previous save was backed up.`);
 }
 
+async function replaceSave() {
+  const name = state.selected;
+  if (!name || state.group === BACKUPS) return;
+  const ok = await modal({
+    title: "Replace save",
+    text: `Overwrite "${name}" with the game's current save?`,
+    okLabel: "Replace",
+    danger: true,
+  });
+  if (!ok) return;
+  await call("replace_save", { group: state.group, name });
+  await refreshSaves();
+  toast(`"${name}" now holds the current save.`);
+}
+
 function reloadLast() {
   const last = state.config.lastLoaded;
   if (last) loadSave(last.group, last.name);
@@ -358,6 +373,7 @@ function bind() {
   $("btn-import").onclick = importSave;
   $("btn-load").onclick = () => loadSave();
   $("btn-reload").onclick = reloadLast;
+  $("btn-replace").onclick = replaceSave;
   $("search").oninput = (e) => {
     state.query = e.target.value;
     renderSaves();

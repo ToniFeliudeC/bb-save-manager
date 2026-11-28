@@ -113,6 +113,11 @@ fn load_save(
 }
 
 #[tauri::command]
+fn replace_save(state: State<AppState>, group: String, name: String) -> CmdResult<()> {
+    library::replace_save(&save_dir(&state)?, &library_dir(&state)?, &group, &name)
+}
+
+#[tauri::command]
 fn open_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
     if !path.is_dir() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -151,6 +156,7 @@ pub fn run() {
             list_saves,
             import_save,
             load_save,
+            replace_save,
             open_folder
         ])
         .run(tauri::generate_context!())
