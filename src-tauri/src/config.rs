@@ -31,9 +31,10 @@ pub fn load(app: &AppHandle) -> Config {
         .and_then(|text| serde_json::from_str(&text).ok())
         .unwrap_or_default();
     if config.library_dir.is_none() {
-        config.library_dir = app
-            .path()
+        let resolver = app.path();
+        config.library_dir = resolver
             .document_dir()
+            .or_else(|_| resolver.home_dir())
             .ok()
             .map(|dir| dir.join("BB Save Manager"));
     }
