@@ -443,7 +443,73 @@ function openFolder(path) {
   if (path) call("open_folder", { path });
 }
 
+function moveSelection(step) {
+  const saves = visibleSaves();
+  if (!saves.length) return;
+  const index = saves.findIndex((s) => s.name === state.selected);
+  const next = index === -1 ? 0 : Math.min(Math.max(index + step, 0), saves.length - 1);
+  selectSave(saves[next].name);
+  $("save-list").querySelector("li.active")?.scrollIntoView({ block: "nearest" });
+}
+
+function onKey(e) {
+  if ($("modal").open) return;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+  const ctrl = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (ctrl && key === "f") {
+    e.preventDefault();
+    $("search").focus();
+    return;
+  }
+  if (ctrl && key === "r") {
+    e.preventDefault();
+    reloadLast();
+    return;
+  }
+  if (ctrl && key === "s") {
+    e.preventDefault();
+    importSave();
+    return;
+  }
+  if (ctrl && key === "n") {
+    e.preventDefault();
+    newGroup();
+    return;
+  }
+  if (e.key === "F5") {
+    e.preventDefault();
+    return;
+  }
+  if (typing) {
+    if (e.key === "Escape") {
+      $("search").value = "";
+      state.query = "";
+      document.activeElement.blur();
+      renderSaves();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter") {
+      document.activeElement.blur();
+    } else {
+      return;
+    }
+  }
+  const actions = {
+    ArrowDown: () => moveSelection(1),
+    ArrowUp: () => moveSelection(-1),
+    Enter: () => loadSave(),
+    F2: () => renameSave(),
+    Delete: () => deleteSave(),
+  };
+  if (actions[e.key]) {
+    e.preventDefault();
+    actions[e.key]();
+  }
+}
+
 function bind() {
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
   $("btn-pick-save").onclick = pickSaveDir;
   $("btn-detect").onclick = detectSaveDir;
   $("btn-pick-library").onclick = pickLibraryDir;
