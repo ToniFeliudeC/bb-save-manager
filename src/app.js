@@ -481,6 +481,13 @@ function onKey(e) {
     e.preventDefault();
     return;
   }
+  if (typing && e.key === "Enter" && document.activeElement.id === "search") {
+    e.preventDefault();
+    document.activeElement.blur();
+    const first = visibleSaves()[0];
+    if (first) selectSave(first.name);
+    return;
+  }
   if (typing) {
     if (e.key === "Escape") {
       $("search").value = "";
