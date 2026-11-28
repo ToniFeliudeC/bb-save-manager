@@ -312,3 +312,27 @@ pub fn replace_save(save_dir: &Path, library: &Path, group: &str, name: &str) ->
     };
     snapshot(save_dir, &dir, &meta)
 }
+
+pub fn rename_save(library: &Path, group: &str, old: &str, new: &str) -> Res<String> {
+    let from = save_dir_in(library, group, old)?;
+    let new = validate_name(new)?;
+    let to = group_dir(library, group)?.join(&new);
+    ensure_absent(&to, Some(&from))?;
+    fs::rename(&from, &to).map_err(|e| e.to_string())?;
+    Ok(new)
+}
+
+pub fn move_save(library: &Path, group: &str, name: &str, to_group: &str) -> Res<()> {
+    let from = save_dir_in(library, group, name)?;
+    let dest = group_dir(library, to_group)?;
+    if !dest.is_dir() {
+        return Err(format!("Group \"{to_group}\" does not exist."));
+    }
+    let to = dest.join(file_name(&from));
+    ensure_absent(&to, None)?;
+    fs::rename(&from, &to).map_err(|e| e.to_string())
+}
+
+pub fn delete_save(library: &Path, group: &str, name: &str) -> Res<()> {
+    trash(&save_dir_in(library, group, name)?)
+}

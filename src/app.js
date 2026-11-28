@@ -178,6 +178,18 @@ function renderGroups() {
         count.textContent = group.count;
         li.append(count);
         li.ondblclick = () => renameGroup(group.name);
+        li.ondragover = (e) => {
+          if (group.name === state.group) return;
+          e.preventDefault();
+          li.classList.add("drop-target");
+        };
+        li.ondragleave = () => li.classList.remove("drop-target");
+        li.ondrop = (e) => {
+          e.preventDefault();
+          li.classList.remove("drop-target");
+          const name = e.dataTransfer.getData("text/plain");
+          if (name) moveSave(name, group.name);
+        };
       }
       li.onclick = () => selectGroup(group.name);
       return li;
@@ -242,6 +254,10 @@ function renderSaves() {
         }
         li.onclick = () => selectSave(save.name);
         li.ondblclick = () => loadSave(state.group, save.name);
+        if (state.group !== BACKUPS) {
+          li.draggable = true;
+          li.ondragstart = (e) => e.dataTransfer.setData("text/plain", save.name);
+        }
         return li;
       }),
     );
@@ -296,6 +312,55 @@ async function replaceSave() {
   toast(`"${name}" now holds the current save.`);
 }
 
+async function syncConfig() {
+  state.config = await call("get_config");
+  renderConfig();
+}
+
+async function renameSave() {
+  const name = state.selected;
+  if (!name || state.group === BACKUPS) return;
+  const next = await modal({ title: "Rename save", input: name, okLabel: "Rename" });
+  if (!next || next === name) return;
+  state.selected = await call("rename_save", { group: state.group, old: name, new: next });
+  await syncConfig();
+  await refreshSaves();
+}
+
+async function moveSave(name = state.selected, to = null) {
+  if (!name || state.group === BACKUPS) return;
+  if (!to) {
+    const targets = state.groups.map((g) => g.name).filter((g) => g !== state.group);
+    if (!targets.length) return toast("Create another group first.", true);
+    to = await modal({ title: "Move save", text: `Move "${name}" to:`, select: targets, okLabel: "Move" });
+    if (!to) return;
+  }
+  await call("move_save", { group: state.group, name, to });
+  if (state.selected === name) state.selected = null;
+  await syncConfig();
+  await refreshGroups();
+  await refreshSaves();
+  toast(`Moved "${name}" to "${to}".`);
+}
+
+async function deleteSave() {
+  const name = state.selected;
+  if (!name) return;
+  const ok = await modal({
+    title: "Delete save",
+    text: `Move "${name}" to your system trash?`,
+    okLabel: "Delete",
+    danger: true,
+  });
+  if (!ok) return;
+  await call("delete_save", { group: state.group, name });
+  state.selected = null;
+  await syncConfig();
+  await refreshGroups();
+  await refreshSaves();
+  toast(`"${name}" moved to trash.`);
+}
+
 function reloadLast() {
   const last = state.config.lastLoaded;
   if (last) loadSave(last.group, last.name);
@@ -337,6 +402,7 @@ async function renameGroup(name = state.group) {
   if (!next || next === name) return;
   const renamed = await call("rename_group", { old: name, new: next });
   if (state.group === name) state.group = renamed;
+  await syncConfig();
   await refreshGroups();
   selectGroup(state.group);
 }
@@ -353,7 +419,9 @@ async function deleteGroup() {
   if (!ok) return;
   await call("delete_group", { name });
   state.group = null;
+  await syncConfig();
   await refreshGroups();
+  await refreshSaves();
   toast(`Group "${name}" moved to trash.`);
 }
 
@@ -374,6 +442,9 @@ function bind() {
   $("btn-load").onclick = () => loadSave();
   $("btn-reload").onclick = reloadLast;
   $("btn-replace").onclick = replaceSave;
+  $("btn-rename").onclick = renameSave;
+  $("btn-move").onclick = () => moveSave();
+  $("btn-delete").onclick = deleteSave;
   $("search").oninput = (e) => {
     state.query = e.target.value;
     renderSaves();

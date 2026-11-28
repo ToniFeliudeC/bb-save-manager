@@ -80,13 +80,25 @@ fn create_group(state: State<AppState>, name: String) -> CmdResult<String> {
 }
 
 #[tauri::command]
-fn rename_group(state: State<AppState>, old: String, new: String) -> CmdResult<String> {
-    library::rename_group(&library_dir(&state)?, &old, &new)
+fn rename_group(app: AppHandle, state: State<AppState>, old: String, new: String) -> CmdResult<String> {
+    let renamed = library::rename_group(&library_dir(&state)?, &old, &new)?;
+    update_config(&app, &state, |c| {
+        if let Some(last) = c.last_loaded.as_mut().filter(|last| last.group == old) {
+            last.group = renamed.clone();
+        }
+    })?;
+    Ok(renamed)
 }
 
 #[tauri::command]
-fn delete_group(state: State<AppState>, name: String) -> CmdResult<()> {
-    library::delete_group(&library_dir(&state)?, &name)
+fn delete_group(app: AppHandle, state: State<AppState>, name: String) -> CmdResult<()> {
+    library::delete_group(&library_dir(&state)?, &name)?;
+    update_config(&app, &state, |c| {
+        if c.last_loaded.as_ref().is_some_and(|last| last.group == name) {
+            c.last_loaded = None;
+        }
+    })?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -115,6 +127,65 @@ fn load_save(
 #[tauri::command]
 fn replace_save(state: State<AppState>, group: String, name: String) -> CmdResult<()> {
     library::replace_save(&save_dir(&state)?, &library_dir(&state)?, &group, &name)
+}
+
+fn retarget_last_loaded(
+    app: &AppHandle,
+    state: &State<AppState>,
+    group: &str,
+    name: &str,
+    next: Option<config::SaveRef>,
+) -> CmdResult<Config> {
+    update_config(app, state, |c| {
+        let matches = c
+            .last_loaded
+            .as_ref()
+            .is_some_and(|last| last.group == group && last.name == name);
+        if matches {
+            c.last_loaded = next;
+        }
+    })
+}
+
+#[tauri::command]
+fn rename_save(
+    app: AppHandle,
+    state: State<AppState>,
+    group: String,
+    old: String,
+    new: String,
+) -> CmdResult<String> {
+    let renamed = library::rename_save(&library_dir(&state)?, &group, &old, &new)?;
+    let next = config::SaveRef {
+        group: group.clone(),
+        name: renamed.clone(),
+    };
+    retarget_last_loaded(&app, &state, &group, &old, Some(next))?;
+    Ok(renamed)
+}
+
+#[tauri::command]
+fn move_save(
+    app: AppHandle,
+    state: State<AppState>,
+    group: String,
+    name: String,
+    to: String,
+) -> CmdResult<()> {
+    library::move_save(&library_dir(&state)?, &group, &name, &to)?;
+    let next = config::SaveRef {
+        group: to,
+        name: name.clone(),
+    };
+    retarget_last_loaded(&app, &state, &group, &name, Some(next))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_save(app: AppHandle, state: State<AppState>, group: String, name: String) -> CmdResult<()> {
+    library::delete_save(&library_dir(&state)?, &group, &name)?;
+    retarget_last_loaded(&app, &state, &group, &name, None)?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -157,6 +228,9 @@ pub fn run() {
             import_save,
             load_save,
             replace_save,
+            rename_save,
+            move_save,
+            delete_save,
             open_folder
         ])
         .run(tauri::generate_context!())
