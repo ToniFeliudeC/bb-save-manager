@@ -1,9 +1,10 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const BACKUPS: &str = ".backups";
 const DEFAULT_GROUP: &str = "General";
+const META: &str = ".bbsm.json";
 const FORBIDDEN: &str = "<>:\"/\\|?*";
 const RESERVED: [&str; 22] = [
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
@@ -16,6 +17,94 @@ type Res<T> = Result<T, String>;
 pub struct Group {
     pub name: String,
     pub count: usize,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Meta {
+    pub note: String,
+    pub created: u64,
+}
+
+#[derive(Serialize)]
+pub struct Save {
+    pub name: String,
+    pub note: String,
+    pub created: u64,
+}
+
+pub fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn modified_ms(path: &Path) -> u64 {
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+pub fn read_meta(dir: &Path) -> Meta {
+    fs::read_to_string(dir.join(META))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_else(|| Meta {
+            note: String::new(),
+            created: modified_ms(&dir.join("userdata0000")),
+        })
+}
+
+pub fn write_meta(dir: &Path, meta: &Meta) -> Res<()> {
+    let text = serde_json::to_string_pretty(meta).map_err(|e| e.to_string())?;
+    fs::write(dir.join(META), text).map_err(|e| e.to_string())
+}
+
+pub fn check_save_dir(save_dir: &Path) -> Res<()> {
+    if !save_dir.join("userdata0000").is_file() {
+        return Err("The game save folder has no userdata0000 file. Is it the right folder?".into());
+    }
+    Ok(())
+}
+
+pub fn copy_contents(from: &Path, to: &Path) -> Res<()> {
+    fs::create_dir_all(to).map_err(|e| e.to_string())?;
+    for entry in fs::read_dir(from).map_err(|e| e.to_string())?.flatten() {
+        let name = entry.file_name();
+        if name == META {
+            continue;
+        }
+        let source = entry.path();
+        let target = to.join(&name);
+        if source.is_dir() {
+            copy_contents(&source, &target)?;
+        } else {
+            fs::copy(&source, &target).map_err(|e| format!("Copying {}: {e}", name.to_string_lossy()))?;
+        }
+    }
+    Ok(())
+}
+
+pub fn snapshot(save_dir: &Path, target: &Path, meta: &Meta) -> Res<()> {
+    check_save_dir(save_dir)?;
+    let parent = target.parent().ok_or("Invalid save path.")?;
+    let staging = parent.join(format!(".staging-{}", now_ms()));
+    let result = copy_contents(save_dir, &staging)
+        .and_then(|_| write_meta(&staging, meta))
+        .and_then(|_| {
+            if target.exists() {
+                fs::remove_dir_all(target).map_err(|e| e.to_string())?;
+            }
+            fs::rename(&staging, target).map_err(|e| e.to_string())
+        });
+    if result.is_err() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    result
 }
 
 pub fn validate_name(name: &str) -> Res<String> {
@@ -121,4 +210,34 @@ pub fn rename_group(library: &Path, old: &str, new: &str) -> Res<String> {
 
 pub fn delete_group(library: &Path, name: &str) -> Res<()> {
     trash(&group_dir(library, name)?)
+}
+
+pub fn list_saves(library: &Path, group: &str) -> Res<Vec<Save>> {
+    let mut saves: Vec<Save> = subdirs(&group_dir(library, group)?)
+        .iter()
+        .map(|dir| {
+            let meta = read_meta(dir);
+            Save {
+                name: file_name(dir),
+                note: meta.note,
+                created: meta.created,
+            }
+        })
+        .collect();
+    saves.sort_by(|a, b| b.created.cmp(&a.created));
+    Ok(saves)
+}
+
+pub fn import_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> Res<String> {
+    let name = validate_name(name)?;
+    let group_path = group_dir(library, group)?;
+    let target = group_path.join(&name);
+    ensure_absent(&target, None)?;
+    fs::create_dir_all(&group_path).map_err(|e| e.to_string())?;
+    let meta = Meta {
+        note: String::new(),
+        created: now_ms(),
+    };
+    snapshot(save_dir, &target, &meta)?;
+    Ok(name)
 }

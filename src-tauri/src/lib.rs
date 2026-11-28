@@ -35,6 +35,16 @@ fn library_dir(state: &State<AppState>) -> CmdResult<PathBuf> {
         .ok_or_else(|| "Choose a library folder first.".to_string())
 }
 
+fn save_dir(state: &State<AppState>) -> CmdResult<PathBuf> {
+    state
+        .config
+        .lock()
+        .map_err(|e| e.to_string())?
+        .save_dir
+        .clone()
+        .ok_or_else(|| "Choose the game save folder first.".to_string())
+}
+
 #[tauri::command]
 fn get_config(state: State<AppState>) -> CmdResult<Config> {
     Ok(state.config.lock().map_err(|e| e.to_string())?.clone())
@@ -80,6 +90,16 @@ fn delete_group(state: State<AppState>, name: String) -> CmdResult<()> {
 }
 
 #[tauri::command]
+fn list_saves(state: State<AppState>, group: String) -> CmdResult<Vec<library::Save>> {
+    library::list_saves(&library_dir(&state)?, &group)
+}
+
+#[tauri::command]
+fn import_save(state: State<AppState>, group: String, name: String) -> CmdResult<String> {
+    library::import_save(&save_dir(&state)?, &library_dir(&state)?, &group, &name)
+}
+
+#[tauri::command]
 fn open_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
     if !path.is_dir() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -115,6 +135,8 @@ pub fn run() {
             create_group,
             rename_group,
             delete_group,
+            list_saves,
+            import_save,
             open_folder
         ])
         .run(tauri::generate_context!())

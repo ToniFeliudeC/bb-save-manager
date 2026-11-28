@@ -9,6 +9,9 @@ const state = {
   config: {},
   groups: [],
   group: localStorage.getItem("group"),
+  saves: [],
+  selected: null,
+  query: "",
 };
 
 function toast(message, isError = false) {
@@ -191,9 +194,100 @@ async function refreshGroups() {
 }
 
 function selectGroup(name) {
+  if (state.group !== name) state.selected = null;
   state.group = name;
   localStorage.setItem("group", name);
   renderGroups();
+  refreshSaves();
+}
+
+function visibleSaves() {
+  const q = state.query.toLowerCase();
+  if (!q) return state.saves;
+  return state.saves.filter((s) => s.name.toLowerCase().includes(q) || s.note.toLowerCase().includes(q));
+}
+
+function renderSaves() {
+  const list = $("save-list");
+  const saves = visibleSaves();
+  if (!saves.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = state.saves.length
+      ? "Nothing matches your search."
+      : state.group === BACKUPS
+        ? "No auto-backups yet. One is made every time you load a save."
+        : "No saves here yet. Use \u201cImport current\u201d to store the game's current state.";
+    list.replaceChildren(li);
+  } else {
+    list.replaceChildren(
+      ...saves.map((save) => {
+        const li = document.createElement("li");
+        li.classList.toggle("active", save.name === state.selected);
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = save.name;
+        const date = document.createElement("span");
+        date.className = "date";
+        date.textContent = formatDate(save.created);
+        li.append(name, date);
+        if (save.note) {
+          const note = document.createElement("span");
+          note.className = "note";
+          note.textContent = save.note;
+          li.append(note);
+        }
+        li.onclick = () => selectSave(save.name);
+        return li;
+      }),
+    );
+  }
+  renderActions();
+}
+
+function renderActions() {
+  const has = !!state.selected;
+  const backups = state.group === BACKUPS;
+  for (const id of ["btn-load", "btn-delete"]) $(id).disabled = !has;
+  for (const id of ["btn-replace", "btn-rename", "btn-note", "btn-move"]) $(id).disabled = !has || backups;
+  $("btn-import").disabled = !state.group || backups;
+}
+
+function selectSave(name) {
+  state.selected = name;
+  renderSaves();
+}
+
+async function refreshSaves() {
+  if (!state.group) {
+    state.saves = [];
+  } else {
+    state.saves = await call("list_saves", { group: state.group });
+  }
+  if (!state.saves.some((s) => s.name === state.selected)) state.selected = null;
+  renderSaves();
+}
+
+function defaultSaveName() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}h${pad(d.getMinutes())}`;
+}
+
+async function importSave() {
+  if (!state.group || state.group === BACKUPS) return;
+  const name = await modal({
+    title: "Import current save",
+    text: `Copies the game's current save into "${state.group}".`,
+    input: defaultSaveName(),
+    okLabel: "Import",
+  });
+  if (!name) return;
+  const saved = await call("import_save", { group: state.group, name });
+  state.selected = saved;
+  await refreshGroups();
+  await refreshSaves();
+  toast(`Imported "${saved}".`);
 }
 
 async function newGroup() {
@@ -243,6 +337,11 @@ function bind() {
   $("btn-new-group").onclick = newGroup;
   $("btn-rename-group").onclick = () => renameGroup();
   $("btn-delete-group").onclick = deleteGroup;
+  $("btn-import").onclick = importSave;
+  $("search").oninput = (e) => {
+    state.query = e.target.value;
+    renderSaves();
+  };
 }
 
 async function init() {
@@ -250,6 +349,7 @@ async function init() {
   state.config = await call("get_config");
   renderConfig();
   await refreshGroups();
+  await refreshSaves();
 }
 
 init();
