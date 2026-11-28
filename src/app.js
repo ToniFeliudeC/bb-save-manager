@@ -88,6 +88,7 @@ function modal({ title, text = "", input, textarea, select, list, okLabel = "Con
     dialog.showModal();
     if (input !== undefined) inputEl.select();
     if (textarea !== undefined) textareaEl.focus();
+    if (danger) dialog.querySelector('button[value="cancel"]').focus();
   });
 }
 
