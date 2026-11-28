@@ -1,5 +1,6 @@
 mod config;
 mod detect;
+mod library;
 
 use config::Config;
 use std::path::PathBuf;
@@ -24,6 +25,16 @@ fn update_config(
     Ok(config.clone())
 }
 
+fn library_dir(state: &State<AppState>) -> CmdResult<PathBuf> {
+    state
+        .config
+        .lock()
+        .map_err(|e| e.to_string())?
+        .library_dir
+        .clone()
+        .ok_or_else(|| "Choose a library folder first.".to_string())
+}
+
 #[tauri::command]
 fn get_config(state: State<AppState>) -> CmdResult<Config> {
     Ok(state.config.lock().map_err(|e| e.to_string())?.clone())
@@ -46,6 +57,26 @@ fn set_library_dir(app: AppHandle, state: State<AppState>, path: PathBuf) -> Cmd
 #[tauri::command]
 fn detect_save_dirs(app: AppHandle) -> Vec<detect::Candidate> {
     detect::find(&app)
+}
+
+#[tauri::command]
+fn list_groups(state: State<AppState>) -> CmdResult<Vec<library::Group>> {
+    library::list_groups(&library_dir(&state)?)
+}
+
+#[tauri::command]
+fn create_group(state: State<AppState>, name: String) -> CmdResult<String> {
+    library::create_group(&library_dir(&state)?, &name)
+}
+
+#[tauri::command]
+fn rename_group(state: State<AppState>, old: String, new: String) -> CmdResult<String> {
+    library::rename_group(&library_dir(&state)?, &old, &new)
+}
+
+#[tauri::command]
+fn delete_group(state: State<AppState>, name: String) -> CmdResult<()> {
+    library::delete_group(&library_dir(&state)?, &name)
 }
 
 #[tauri::command]
@@ -80,6 +111,10 @@ pub fn run() {
             set_save_dir,
             set_library_dir,
             detect_save_dirs,
+            list_groups,
+            create_group,
+            rename_group,
+            delete_group,
             open_folder
         ])
         .run(tauri::generate_context!())

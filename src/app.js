@@ -3,8 +3,12 @@ const { open: openDialog } = window.__TAURI__.dialog;
 
 const $ = (id) => document.getElementById(id);
 
+const BACKUPS = ".backups";
+
 const state = {
   config: {},
+  groups: [],
+  group: localStorage.getItem("group"),
 };
 
 function toast(message, isError = false) {
@@ -142,6 +146,88 @@ async function pickLibraryDir() {
   if (!path) return;
   state.config = await call("set_library_dir", { path });
   renderConfig();
+  await refreshGroups();
+}
+
+function groupLabel(name) {
+  return name === BACKUPS ? "Auto-backups" : name;
+}
+
+function renderGroups() {
+  const list = $("group-list");
+  const entries = [...state.groups, { name: BACKUPS, special: true }];
+  list.replaceChildren(
+    ...entries.map((group) => {
+      const li = document.createElement("li");
+      li.dataset.group = group.name;
+      li.classList.toggle("active", group.name === state.group);
+      li.classList.toggle("special", !!group.special);
+      const name = document.createElement("span");
+      name.className = "group-name";
+      name.textContent = groupLabel(group.name);
+      li.append(name);
+      if (!group.special) {
+        const count = document.createElement("span");
+        count.className = "count";
+        count.textContent = group.count;
+        li.append(count);
+        li.ondblclick = () => renameGroup(group.name);
+      }
+      li.onclick = () => selectGroup(group.name);
+      return li;
+    }),
+  );
+  $("group-title").textContent = state.group ? groupLabel(state.group) : "Saves";
+  $("btn-rename-group").disabled = !state.group || state.group === BACKUPS;
+  $("btn-delete-group").disabled = !state.group || state.group === BACKUPS;
+}
+
+async function refreshGroups() {
+  if (!state.config.libraryDir) return;
+  state.groups = await call("list_groups");
+  const exists = state.group === BACKUPS || state.groups.some((g) => g.name === state.group);
+  if (!exists) state.group = state.groups[0]?.name ?? null;
+  renderGroups();
+}
+
+function selectGroup(name) {
+  state.group = name;
+  localStorage.setItem("group", name);
+  renderGroups();
+}
+
+async function newGroup() {
+  const name = await modal({ title: "New group", text: "e.g. No-hit, Any% Speedrun, Boss practice", input: "", okLabel: "Create" });
+  if (!name) return;
+  const created = await call("create_group", { name });
+  await refreshGroups();
+  selectGroup(created);
+}
+
+async function renameGroup(name = state.group) {
+  if (!name || name === BACKUPS) return;
+  const next = await modal({ title: "Rename group", input: name, okLabel: "Rename" });
+  if (!next || next === name) return;
+  const renamed = await call("rename_group", { old: name, new: next });
+  if (state.group === name) state.group = renamed;
+  await refreshGroups();
+  selectGroup(state.group);
+}
+
+async function deleteGroup() {
+  const name = state.group;
+  if (!name || name === BACKUPS) return;
+  const ok = await modal({
+    title: "Delete group",
+    text: `"${name}" and every save inside it will be moved to your system trash.`,
+    okLabel: "Delete",
+    danger: true,
+  });
+  if (!ok) return;
+  await call("delete_group", { name });
+  state.group = null;
+  await refreshGroups();
+  toast(`Group "${name}" moved to trash.`);
 }
 
 function openFolder(path) {
@@ -154,12 +240,16 @@ function bind() {
   $("btn-pick-library").onclick = pickLibraryDir;
   $("btn-open-save").onclick = () => openFolder(state.config.saveDir);
   $("btn-open-library").onclick = () => openFolder(state.config.libraryDir);
+  $("btn-new-group").onclick = newGroup;
+  $("btn-rename-group").onclick = () => renameGroup();
+  $("btn-delete-group").onclick = deleteGroup;
 }
 
 async function init() {
   bind();
   state.config = await call("get_config");
   renderConfig();
+  await refreshGroups();
 }
 
 init();
