@@ -101,7 +101,7 @@ async function call(command, args = {}) {
 }
 
 function renderPath(el, value) {
-  el.textContent = value || "Not set";
+  el.textContent = value ? `\u200e${value}` : "Not set";
   el.title = value || "";
   el.classList.toggle("unset", !value);
 }
