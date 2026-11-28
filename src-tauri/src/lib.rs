@@ -203,6 +203,21 @@ fn open_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn open_in_library(
+    app: AppHandle,
+    state: State<AppState>,
+    group: String,
+    name: Option<String>,
+) -> CmdResult<()> {
+    let library = library_dir(&state)?;
+    let path = match name {
+        Some(name) => library::save_dir_in(&library, &group, &name)?,
+        None => library::group_dir(&library, &group)?,
+    };
+    open_folder(app, path)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -237,7 +252,8 @@ pub fn run() {
             move_save,
             delete_save,
             set_note,
-            open_folder
+            open_folder,
+            open_in_library
         ])
         .run(tauri::generate_context!())
         .expect("failed to run app");

@@ -200,6 +200,7 @@ function renderGroups() {
   $("group-title").textContent = state.group ? groupLabel(state.group) : "Saves";
   $("btn-rename-group").disabled = !state.group || state.group === BACKUPS;
   $("btn-delete-group").disabled = !state.group || state.group === BACKUPS;
+  $("btn-open-group").disabled = !state.group;
 }
 
 async function refreshGroups() {
@@ -272,7 +273,7 @@ function renderSaves() {
 function renderActions() {
   const has = !!state.selected;
   const backups = state.group === BACKUPS;
-  for (const id of ["btn-load", "btn-delete"]) $(id).disabled = !has;
+  for (const id of ["btn-load", "btn-delete", "btn-open-selected"]) $(id).disabled = !has;
   for (const id of ["btn-replace", "btn-rename", "btn-note", "btn-move"]) $(id).disabled = !has || backups;
   $("btn-import").disabled = !state.group || backups;
 }
@@ -546,6 +547,9 @@ function bind() {
   window.addEventListener("focus", refreshAll);
   $("btn-rename-group").onclick = () => renameGroup();
   $("btn-delete-group").onclick = deleteGroup;
+  $("btn-open-group").onclick = () => state.group && call("open_in_library", { group: state.group, name: null });
+  $("btn-open-selected").onclick = () =>
+    state.selected && call("open_in_library", { group: state.group, name: state.selected });
   $("btn-import").onclick = importSave;
   $("btn-load").onclick = () => loadSave();
   $("btn-reload").onclick = reloadLast;
