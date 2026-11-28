@@ -4,8 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BB Save Manager</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>BB Save Manager</h1>
+  <header class="masthead">
+    <div class="title">
+      <h1>BB Save Manager</h1>
+      <span class="subtitle">Memories of the Hunt</span>
+    </div>
+    <div class="paths">
+      <div class="path-row">
+        <span class="path-label">Game saves</span>
+        <span class="path-value" id="save-dir">Not set</span>
+        <button class="ghost" id="btn-detect">Detect</button>
+        <button class="ghost" id="btn-pick-save">Change</button>
+        <button class="ghost icon" id="btn-open-save" title="Open folder">&#x2197;</button>
+      </div>
+      <div class="path-row">
+        <span class="path-label">Library</span>
+        <span class="path-value" id="library-dir">Not set</span>
+        <button class="ghost" id="btn-pick-library">Change</button>
+        <button class="ghost icon" id="btn-open-library" title="Open folder">&#x2197;</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="divider"><span></span></div>
+
+  <main class="workspace">
+    <aside class="panel groups">
+      <div class="panel-head">
+        <h2>Groups</h2>
+        <button class="ghost icon" id="btn-new-group" title="New group">+</button>
+      </div>
+      <ul class="group-list" id="group-list"></ul>
+    </aside>
+
+    <section class="panel saves">
+      <div class="panel-head">
+        <h2 id="group-title">Saves</h2>
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search saves" spellcheck="false">
+          <button class="primary" id="btn-import" title="Ctrl+S">Import current</button>
+        </div>
+      </div>
+      <ul class="save-list" id="save-list"></ul>
+      <div class="actions" id="actions">
+        <button class="strong" id="btn-load" title="Enter">Load save</button>
+        <button id="btn-replace" title="Overwrite with the current game save">Replace</button>
+        <button id="btn-rename" title="F2">Rename</button>
+        <button id="btn-note">Note</button>
+        <button id="btn-move">Move</button>
+        <button id="btn-delete" title="Delete">Delete</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="status">Load saves only from the title screen or with the game closed.</span>
+    <span id="last-loaded"></span>
+  </footer>
+
+  <dialog id="modal">
+    <form method="dialog" id="modal-form">
+      <h3 id="modal-title"></h3>
+      <p id="modal-text"></p>
+      <input id="modal-input" spellcheck="false" autocomplete="off">
+      <textarea id="modal-textarea" rows="4" spellcheck="false"></textarea>
+      <select id="modal-select"></select>
+      <ul class="modal-list" id="modal-list"></ul>
+      <menu>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="primary" id="modal-ok">Confirm</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts"></div>
 </body>
 </html>
