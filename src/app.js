@@ -153,6 +153,7 @@ async function pickLibraryDir() {
   state.config = await call("set_library_dir", { path });
   renderConfig();
   await refreshGroups();
+  await refreshSaves();
 }
 
 function groupLabel(name) {
