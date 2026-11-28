@@ -162,7 +162,7 @@ function groupLabel(name) {
 
 function renderGroups() {
   const list = $("group-list");
-  const entries = [...state.groups, { name: BACKUPS, special: true }];
+  const entries = state.config.libraryDir ? [...state.groups, { name: BACKUPS, special: true }] : [];
   list.replaceChildren(
     ...entries.map((group) => {
       const li = document.createElement("li");
@@ -202,10 +202,10 @@ function renderGroups() {
 }
 
 async function refreshGroups() {
-  if (!state.config.libraryDir) return;
-  state.groups = await call("list_groups");
+  state.groups = state.config.libraryDir ? await call("list_groups") : [];
   const exists = state.group === BACKUPS || state.groups.some((g) => g.name === state.group);
   if (!exists) state.group = state.groups[0]?.name ?? null;
+  if (!state.config.libraryDir) state.group = null;
   renderGroups();
 }
 
@@ -229,7 +229,9 @@ function renderSaves() {
   if (!saves.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = state.saves.length
+    li.textContent = !state.config.libraryDir
+      ? "Choose a library folder to keep your saves in."
+      : state.saves.length
       ? "Nothing matches your search."
       : state.group === BACKUPS
         ? "No auto-backups yet. One is made every time you load a save."
