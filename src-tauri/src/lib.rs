@@ -189,6 +189,11 @@ fn delete_save(app: AppHandle, state: State<AppState>, group: String, name: Stri
 }
 
 #[tauri::command]
+fn set_note(state: State<AppState>, group: String, name: String, note: String) -> CmdResult<()> {
+    library::set_note(&library_dir(&state)?, &group, &name, &note)
+}
+
+#[tauri::command]
 fn open_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
     if !path.is_dir() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -231,6 +236,7 @@ pub fn run() {
             rename_save,
             move_save,
             delete_save,
+            set_note,
             open_folder
         ])
         .run(tauri::generate_context!())

@@ -327,6 +327,20 @@ async function renameSave() {
   await refreshSaves();
 }
 
+async function editNote() {
+  const save = state.saves.find((s) => s.name === state.selected);
+  if (!save || state.group === BACKUPS) return;
+  const note = await modal({
+    title: "Note",
+    text: save.name,
+    textarea: save.note,
+    okLabel: "Save note",
+  });
+  if (note === null) return;
+  await call("set_note", { group: state.group, name: save.name, note });
+  await refreshSaves();
+}
+
 async function moveSave(name = state.selected, to = null) {
   if (!name || state.group === BACKUPS) return;
   if (!to) {
@@ -444,6 +458,7 @@ function bind() {
   $("btn-replace").onclick = replaceSave;
   $("btn-rename").onclick = renameSave;
   $("btn-move").onclick = () => moveSave();
+  $("btn-note").onclick = editNote;
   $("btn-delete").onclick = deleteSave;
   $("search").oninput = (e) => {
     state.query = e.target.value;

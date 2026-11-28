@@ -336,3 +336,10 @@ pub fn move_save(library: &Path, group: &str, name: &str, to_group: &str) -> Res
 pub fn delete_save(library: &Path, group: &str, name: &str) -> Res<()> {
     trash(&save_dir_in(library, group, name)?)
 }
+
+pub fn set_note(library: &Path, group: &str, name: &str, note: &str) -> Res<()> {
+    let dir = save_dir_in(library, group, name)?;
+    let mut meta = read_meta(&dir);
+    meta.note = note.trim().to_string();
+    write_meta(&dir, &meta)
+}
