@@ -8,6 +8,13 @@ use tauri::{AppHandle, Manager};
 pub struct Config {
     pub save_dir: Option<PathBuf>,
     pub library_dir: Option<PathBuf>,
+    pub last_loaded: Option<SaveRef>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct SaveRef {
+    pub group: String,
+    pub name: String,
 }
 
 fn config_path(app: &AppHandle) -> Result<PathBuf, String> {

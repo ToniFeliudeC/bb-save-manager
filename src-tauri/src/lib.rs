@@ -100,6 +100,19 @@ fn import_save(state: State<AppState>, group: String, name: String) -> CmdResult
 }
 
 #[tauri::command]
+fn load_save(
+    app: AppHandle,
+    state: State<AppState>,
+    group: String,
+    name: String,
+) -> CmdResult<Config> {
+    library::load_save(&save_dir(&state)?, &library_dir(&state)?, &group, &name)?;
+    update_config(&app, &state, |c| {
+        c.last_loaded = Some(config::SaveRef { group, name })
+    })
+}
+
+#[tauri::command]
 fn open_folder(app: AppHandle, path: PathBuf) -> CmdResult<()> {
     if !path.is_dir() {
         std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
@@ -137,6 +150,7 @@ pub fn run() {
             delete_group,
             list_saves,
             import_save,
+            load_save,
             open_folder
         ])
         .run(tauri::generate_context!())

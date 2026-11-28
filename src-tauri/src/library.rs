@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 pub const BACKUPS: &str = ".backups";
 const DEFAULT_GROUP: &str = "General";
 const META: &str = ".bbsm.json";
+const BACKUPS_KEPT: usize = 10;
 const FORBIDDEN: &str = "<>:\"/\\|?*";
 const RESERVED: [&str; 22] = [
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
@@ -212,6 +213,14 @@ pub fn delete_group(library: &Path, name: &str) -> Res<()> {
     trash(&group_dir(library, name)?)
 }
 
+pub fn save_dir_in(library: &Path, group: &str, name: &str) -> Res<PathBuf> {
+    let dir = group_dir(library, group)?.join(validate_name(name)?);
+    if !dir.is_dir() {
+        return Err(format!("\"{name}\" no longer exists."));
+    }
+    Ok(dir)
+}
+
 pub fn list_saves(library: &Path, group: &str) -> Res<Vec<Save>> {
     let mut saves: Vec<Save> = subdirs(&group_dir(library, group)?)
         .iter()
@@ -240,4 +249,57 @@ pub fn import_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> 
     };
     snapshot(save_dir, &target, &meta)?;
     Ok(name)
+}
+
+fn backup_current(save_dir: &Path, library: &Path, reason: String) -> Res<()> {
+    if check_save_dir(save_dir).is_err() {
+        return Ok(());
+    }
+    let dir = library.join(BACKUPS);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut name = chrono::Local::now().format("%Y-%m-%d %H-%M-%S").to_string();
+    while dir.join(&name).exists() {
+        name.push('+');
+    }
+    let meta = Meta {
+        note: reason,
+        created: now_ms(),
+    };
+    snapshot(save_dir, &dir.join(name), &meta)?;
+    let mut backups: Vec<(u64, PathBuf)> = subdirs(&dir)
+        .into_iter()
+        .map(|p| (read_meta(&p).created, p))
+        .collect();
+    backups.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, old) in backups.into_iter().skip(BACKUPS_KEPT) {
+        let _ = fs::remove_dir_all(old);
+    }
+    Ok(())
+}
+
+fn clear_dir(dir: &Path) -> Res<()> {
+    for entry in fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
+        let path = entry.path();
+        let file_type = entry.file_type().map_err(|e| e.to_string())?;
+        if file_type.is_dir() {
+            fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
+        } else {
+            fs::remove_file(&path).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+pub fn load_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> Res<()> {
+    let source = save_dir_in(library, group, name)?;
+    check_save_dir(&source).map_err(|_| format!("\"{name}\" does not contain a Bloodborne save."))?;
+    let target = fs::canonicalize(save_dir).map_err(|_| "The game save folder does not exist.".to_string())?;
+    let is_empty = fs::read_dir(&target).map(|mut d| d.next().is_none()).unwrap_or(false);
+    if !is_empty && check_save_dir(&target).is_err() {
+        return Err("The game save folder does not look like a Bloodborne save, refusing to overwrite it.".into());
+    }
+    let label = if group == BACKUPS { "auto-backup".to_string() } else { group.to_string() };
+    backup_current(&target, library, format!("Before loading {label} / {name}"))?;
+    clear_dir(&target)?;
+    copy_contents(&source, &target)
 }

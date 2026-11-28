@@ -109,6 +109,9 @@ function renderPath(el, value) {
 function renderConfig() {
   renderPath($("save-dir"), state.config.saveDir);
   renderPath($("library-dir"), state.config.libraryDir);
+  const last = state.config.lastLoaded;
+  $("last-loaded").textContent = last ? `Last loaded: ${groupLabel(last.group)} / ${last.name}` : "";
+  $("btn-reload").classList.toggle("hidden", !last);
 }
 
 async function pickFolder(current) {
@@ -238,6 +241,7 @@ function renderSaves() {
           li.append(note);
         }
         li.onclick = () => selectSave(save.name);
+        li.ondblclick = () => loadSave(state.group, save.name);
         return li;
       }),
     );
@@ -266,6 +270,20 @@ async function refreshSaves() {
   }
   if (!state.saves.some((s) => s.name === state.selected)) state.selected = null;
   renderSaves();
+}
+
+async function loadSave(group = state.group, name = state.selected) {
+  if (!group || !name) return;
+  state.config = await call("load_save", { group, name });
+  renderConfig();
+  if (state.group === BACKUPS || group === BACKUPS) await refreshSaves();
+  await refreshGroups();
+  toast(`Loaded "${name}". The previous save was backed up.`);
+}
+
+function reloadLast() {
+  const last = state.config.lastLoaded;
+  if (last) loadSave(last.group, last.name);
 }
 
 function defaultSaveName() {
@@ -338,6 +356,8 @@ function bind() {
   $("btn-rename-group").onclick = () => renameGroup();
   $("btn-delete-group").onclick = deleteGroup;
   $("btn-import").onclick = importSave;
+  $("btn-load").onclick = () => loadSave();
+  $("btn-reload").onclick = reloadLast;
   $("search").oninput = (e) => {
     state.query = e.target.value;
     renderSaves();
