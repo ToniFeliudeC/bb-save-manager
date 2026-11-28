@@ -343,3 +343,7 @@ pub fn set_note(library: &Path, group: &str, name: &str, note: &str) -> Res<()> 
     meta.note = note.trim().to_string();
     write_meta(&dir, &meta)
 }
+
+#[cfg(test)]
+#[path = "library_tests.rs"]
+mod tests;
