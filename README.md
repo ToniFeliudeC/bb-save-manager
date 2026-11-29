@@ -87,3 +87,7 @@ Pushing a `v*` tag builds Linux and Windows releases on GitHub Actions as a draf
 Fonts: [Tenor Sans](https://fonts.google.com/specimen/Tenor+Sans) by Denis Masharov and [Source Sans 3](https://github.com/adobe-fonts/source-sans) by Adobe, both under the SIL Open Font License.
 
 This is a fan project. It is not affiliated with Sony Interactive Entertainment or FromSoftware.
+
+## License
+
+[GPL-3.0](LICENSE).
