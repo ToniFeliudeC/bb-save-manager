@@ -29,11 +29,13 @@ Select a save in your library and press **Edit** (or `E`). If the save holds mor
 
 **Save** writes the changes back to that library save, and **Back** returns to the manager. A copy of the save goes to Auto-backups every time you open it in the editor, so you can always undo. Then **Load** it like any other save.
 
+The editor only changes saves in your library, never the game's live save, so you can edit while the game is running. Loading the edited save follows the usual rule below: title screen or game closed. Opening the editor takes a few seconds the first time while it loads the item artwork.
+
 The editor comes from [Noxde/Bloodborne-save-editor](https://github.com/Noxde/Bloodborne-save-editor). All the save-reading and editing work is theirs.
 
 ## Install
 
-Grab the latest **BB Save Manager + Editor** build from the [Releases](../../releases) page.
+Grab the latest **BB Save Manager + Editor** build from the [Releases](../../releases) page (the ones without *+ Editor* are the plain manager). Both editions can be installed side by side.
 
 | System  | File | How |
 |---------|------|-----|
