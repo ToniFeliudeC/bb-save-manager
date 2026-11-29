@@ -274,7 +274,7 @@ function renderActions() {
   const has = !!state.selected;
   const backups = state.group === BACKUPS;
   for (const id of ["btn-load", "btn-delete", "btn-open-selected"]) $(id).disabled = !has;
-  for (const id of ["btn-replace", "btn-rename", "btn-note", "btn-move"]) $(id).disabled = !has || backups;
+  for (const id of ["btn-replace", "btn-rename", "btn-note", "btn-move", "btn-edit"]) $(id).disabled = !has || backups;
   $("btn-import").disabled = !state.group || backups;
 }
 
@@ -329,6 +329,28 @@ async function replaceSave() {
   await call("replace_save", { group: state.group, name });
   await refreshSaves();
   toast(`"${name}" now holds the current save.`);
+}
+
+async function editSave() {
+  const name = state.selected;
+  if (!name || state.group === BACKUPS) return;
+  const characters = await call("list_characters", { group: state.group, name });
+  if (!characters.length) return toast("No character found in this save.", true);
+  let file = characters[0].file;
+  if (characters.length > 1) {
+    file = await modal({
+      title: "Choose a character",
+      list: characters.map((c) => ({
+        value: c.file,
+        label: `${c.name || "Unnamed"} \u2022 level ${c.level}`,
+        sub: `Slot ${Number(c.file.slice(8)) + 1}`,
+      })),
+      okLabel: "Edit",
+    });
+    if (!file) return;
+  }
+  localStorage.setItem("selected", name);
+  window.location.href = `editor.html?${new URLSearchParams({ group: state.group, name, file })}`;
 }
 
 async function syncConfig() {
@@ -526,6 +548,7 @@ function onKey(e) {
     ArrowUp: () => moveSelection(-1),
     Enter: () => loadSave(),
     F2: () => renameSave(),
+    e: () => editSave(),
     Delete: () => deleteSave(),
   };
   if (actions[e.key]) {
@@ -557,6 +580,7 @@ function bind() {
   $("btn-rename").onclick = renameSave;
   $("btn-move").onclick = () => moveSave();
   $("btn-note").onclick = editNote;
+  $("btn-edit").onclick = editSave;
   $("btn-delete").onclick = deleteSave;
   $("search").oninput = (e) => {
     state.query = e.target.value;
@@ -570,6 +594,9 @@ async function init() {
   renderConfig();
   await refreshGroups();
   await refreshSaves();
+  const returning = localStorage.getItem("selected");
+  localStorage.removeItem("selected");
+  if (returning && state.saves.some((s) => s.name === returning)) selectSave(returning);
 }
 
 init();
