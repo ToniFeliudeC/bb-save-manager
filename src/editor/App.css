@@ -68,3 +68,9 @@ main {
     }
   }
 }
+
+.editor-error {
+  padding: 2rem;
+  text-align: center;
+  color: #d9776b;
+}
