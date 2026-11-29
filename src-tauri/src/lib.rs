@@ -1,5 +1,7 @@
 mod config;
+mod data_handling;
 mod detect;
+mod editor;
 mod library;
 
 use config::Config;
@@ -233,6 +235,9 @@ pub fn run() {
             app.manage(AppState {
                 config: Mutex::new(config),
             });
+            app.manage(editor::MutexSave {
+                data: Mutex::new(None),
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -253,7 +258,39 @@ pub fn run() {
             delete_save,
             set_note,
             open_folder,
-            open_in_library
+            open_in_library,
+            editor::set_flag,
+            editor::apply_mask_and,
+            editor::apply_mask_or,
+            editor::get_isz,
+            editor::fix_isz,
+            editor::get_playtime,
+            editor::set_playtime,
+            editor::make_save,
+            editor::edit_quantity,
+            editor::save,
+            editor::return_weapons,
+            editor::return_armors,
+            editor::return_items,
+            editor::return_gem_effects,
+            editor::return_rune_effects,
+            editor::transform_item,
+            editor::edit_stat,
+            editor::weapon_stats,
+            editor::edit_effect,
+            editor::edit_shape,
+            editor::edit_slot,
+            editor::equip_gem,
+            editor::unequip_gem,
+            editor::export_appearance,
+            editor::import_appearance,
+            editor::set_username,
+            editor::get_version,
+            editor::add_item,
+            editor::add_armor_or_weapon,
+            editor::edit_coordinates,
+            editor::teleport,
+            editor::change_weapon_level
         ])
         .run(tauri::generate_context!())
         .expect("failed to run app");
