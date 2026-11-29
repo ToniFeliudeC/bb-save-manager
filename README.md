@@ -17,9 +17,11 @@ Works on **Linux** and **Windows**.
 - Deleted saves and groups go to your system trash, not straight to oblivion.
 - Finds shadPS4 and bbport save folders on its own (also the shadPS4 Flatpak).
 
+Want to edit saves too (items, stats, bosses)? There's a **BB Save Manager + Editor** edition on the [`save-editor`](../../tree/save-editor) branch, with the editor from [Noxde/Bloodborne-save-editor](https://github.com/Noxde/Bloodborne-save-editor) built in.
+
 ## Install
 
-Grab the latest build from the [Releases](../../releases) page.
+Grab the latest **BB Save Manager** build from the [Releases](../../releases) page. The ones named *+ Editor* are the editor edition; both can be installed side by side.
 
 | System  | File | How |
 |---------|------|-----|
@@ -80,7 +82,7 @@ npm run build    # build installers into src-tauri/target/release/bundle
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Pushing a `v*` tag builds Linux and Windows releases on GitHub Actions as a draft release.
+Pushing a `v*` tag (e.g. `v0.1.0`) builds the Linux and Windows releases on GitHub Actions as a draft release. Tags ending in `-editor` belong to the editor edition.
 
 ## Credits
 
