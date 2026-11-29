@@ -47,7 +47,7 @@ const Main = ({ save, setSave, loading }) => {
           <SideBar />
           {loading ? <div>Loading</div> : null}
 
-          {save != null ? (
+          {save != null && !loadingImages ? (
             <Routes>
               <Route
                 path="/"
