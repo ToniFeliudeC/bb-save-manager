@@ -1,0 +1,14 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "BB Save Manager (dev)",
+        "width": 1100,
+        "height": 720,
+        "minWidth": 820,
+        "minHeight": 540,
+        "dragDropEnabled": false
+      }
+    ]
+  }
+}
