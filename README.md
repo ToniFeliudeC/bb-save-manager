@@ -27,6 +27,8 @@ Select a save in your library and press **Edit** (or `E`). If the save holds mor
 - stats, echoes, insight, name, appearance and playtime
 - bosses (kill or revive), flags, and teleporting to any lantern
 
+![The save editor](docs/editor.png)
+
 **Save** writes the changes back to that library save, and **Back** returns to the manager. A copy of the save goes to Auto-backups every time you open it in the editor, so you can always undo. Then **Load** it like any other save.
 
 The editor only changes saves in your library, never the game's live save, so you can edit while the game is running. Loading the edited save follows the usual rule below: title screen or game closed. Opening the editor takes a few seconds the first time while it loads the item artwork.
