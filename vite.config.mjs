@@ -1,7 +1,9 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 
 export default defineConfig({
+  plugins: [react()],
   root: "src",
   publicDir: "public",
   clearScreen: false,
@@ -18,6 +20,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "src/index.html"),
+        editor: resolve(import.meta.dirname, "src/editor.html"),
       },
     },
   },
