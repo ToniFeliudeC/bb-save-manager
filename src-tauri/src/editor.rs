@@ -134,7 +134,7 @@ pub fn save(path: String, state_save: tauri::State<'_, MutexSave>) -> Result<&st
 }
 
 #[tauri::command]
-pub fn return_weapons() -> Value {
+pub async fn return_weapons() -> Value {
     let weapons_str = include_str!("../resources/weapons.json");
 
     let weapons: Value = serde_json::from_str(weapons_str).unwrap();
@@ -143,7 +143,7 @@ pub fn return_weapons() -> Value {
 }
 
 #[tauri::command]
-pub fn return_armors() -> Value {
+pub async fn return_armors() -> Value {
     let armors_str = include_str!("../resources/armors.json");
 
     let armors: Value = serde_json::from_str(armors_str).unwrap();
@@ -152,7 +152,7 @@ pub fn return_armors() -> Value {
 }
 
 #[tauri::command]
-pub fn return_items() -> Value {
+pub async fn return_items() -> Value {
     let upgrades_str = include_str!("../resources/items.json");
 
     let items: Value = serde_json::from_str(upgrades_str).unwrap();
@@ -161,7 +161,7 @@ pub fn return_items() -> Value {
 }
 
 #[tauri::command]
-pub fn return_gem_effects() -> Value {
+pub async fn return_gem_effects() -> Value {
     let upgrades_str = include_str!("../resources/upgrades.json");
 
     let upgrade_json: Value = serde_json::from_str(upgrades_str).unwrap();
@@ -170,7 +170,7 @@ pub fn return_gem_effects() -> Value {
 }
 
 #[tauri::command]
-pub fn return_rune_effects() -> Value {
+pub async fn return_rune_effects() -> Value {
     let upgrades_str = include_str!("../resources/upgrades.json");
 
     let upgrade_json: Value = serde_json::from_str(upgrades_str).unwrap();

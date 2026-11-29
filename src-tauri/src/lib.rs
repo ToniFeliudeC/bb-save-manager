@@ -228,9 +228,9 @@ fn resources_dir(app: &AppHandle) -> CmdResult<PathBuf> {
 }
 
 #[tauri::command]
-fn list_characters(
+async fn list_characters(
     app: AppHandle,
-    state: State<AppState>,
+    state: State<'_, AppState>,
     group: String,
     name: String,
 ) -> CmdResult<Vec<editing::Character>> {
@@ -239,11 +239,11 @@ fn list_characters(
 }
 
 #[tauri::command]
-fn editor_open(
+async fn editor_open(
     app: AppHandle,
-    state: State<AppState>,
-    save: State<editor::MutexSave>,
-    target: State<editing::EditTarget>,
+    state: State<'_, AppState>,
+    save: State<'_, editor::MutexSave>,
+    target: State<'_, editing::EditTarget>,
     group: String,
     name: String,
     file: String,
@@ -257,12 +257,12 @@ fn editor_open(
 }
 
 #[tauri::command]
-fn editor_save(save: State<editor::MutexSave>, target: State<editing::EditTarget>) -> CmdResult<()> {
+async fn editor_save(save: State<'_, editor::MutexSave>, target: State<'_, editing::EditTarget>) -> CmdResult<()> {
     editing::write(&save, &target)
 }
 
 #[tauri::command]
-fn editor_is_dirty(save: State<editor::MutexSave>, target: State<editing::EditTarget>) -> CmdResult<bool> {
+async fn editor_is_dirty(save: State<'_, editor::MutexSave>, target: State<'_, editing::EditTarget>) -> CmdResult<bool> {
     editing::is_dirty(&save, &target)
 }
 
