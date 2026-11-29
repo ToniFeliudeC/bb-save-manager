@@ -251,7 +251,7 @@ pub fn import_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> 
     Ok(name)
 }
 
-fn backup_current(save_dir: &Path, library: &Path, reason: String) -> Res<()> {
+pub fn backup_current(save_dir: &Path, library: &Path, reason: String) -> Res<()> {
     if check_save_dir(save_dir).is_err() {
         return Ok(());
     }

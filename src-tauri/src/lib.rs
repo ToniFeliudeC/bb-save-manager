@@ -1,6 +1,7 @@
 mod config;
 mod data_handling;
 mod detect;
+mod editing;
 mod editor;
 mod library;
 
@@ -220,6 +221,56 @@ fn open_in_library(
     open_folder(app, path)
 }
 
+fn resources_dir(app: &AppHandle) -> CmdResult<PathBuf> {
+    app.path()
+        .resolve("resources/", tauri::path::BaseDirectory::Resource)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn list_characters(
+    app: AppHandle,
+    state: State<AppState>,
+    group: String,
+    name: String,
+) -> CmdResult<Vec<editing::Character>> {
+    let dir = library::save_dir_in(&library_dir(&state)?, &group, &name)?;
+    Ok(editing::characters(&dir, &resources_dir(&app)?))
+}
+
+#[tauri::command]
+fn editor_open(
+    app: AppHandle,
+    state: State<AppState>,
+    save: State<editor::MutexSave>,
+    target: State<editing::EditTarget>,
+    group: String,
+    name: String,
+    file: String,
+) -> CmdResult<serde_json::Value> {
+    editing::validate_file(&file)?;
+    let library = library_dir(&state)?;
+    let dir = library::save_dir_in(&library, &group, &name)?;
+    library::backup_current(&dir, &library, format!("Before editing {group} / {name}"))?;
+    let data = editing::open(&dir.join(&file), &resources_dir(&app)?, &save, &target)?;
+    serde_json::to_value(&data).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn editor_save(save: State<editor::MutexSave>, target: State<editing::EditTarget>) -> CmdResult<()> {
+    editing::write(&save, &target)
+}
+
+#[tauri::command]
+fn editor_is_dirty(save: State<editor::MutexSave>, target: State<editing::EditTarget>) -> CmdResult<bool> {
+    editing::is_dirty(&save, &target)
+}
+
+#[tauri::command]
+fn editor_close(save: State<editor::MutexSave>, target: State<editing::EditTarget>) -> CmdResult<()> {
+    editing::close(&save, &target)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -235,6 +286,7 @@ pub fn run() {
             app.manage(AppState {
                 config: Mutex::new(config),
             });
+            app.manage(editing::EditTarget::default());
             app.manage(editor::MutexSave {
                 data: Mutex::new(None),
             });
@@ -259,6 +311,11 @@ pub fn run() {
             set_note,
             open_folder,
             open_in_library,
+            list_characters,
+            editor_open,
+            editor_save,
+            editor_is_dirty,
+            editor_close,
             editor::set_flag,
             editor::apply_mask_and,
             editor::apply_mask_or,
