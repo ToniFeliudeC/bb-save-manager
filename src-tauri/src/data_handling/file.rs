@@ -34,10 +34,6 @@ impl FileData {
         //Search the offsets
         let offsets = Offsets::build(&bytes)?;
 
-        // Create a backup
-        let backup_path = format!("{}.bak", path);
-        fs::copy(path, backup_path).map_err(Error::IoError)?;
-
         Ok(FileData {
             bytes,
             offsets,
