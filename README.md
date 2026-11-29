@@ -1,4 +1,6 @@
-# BB Save Manager
+# BB Save Manager + Editor
+
+> This is the **editor edition**: the save manager plus a built-in save editor. The manager on its own lives on the [`main`](../../tree/main) branch.
 
 A save manager for Bloodborne on PC through [shadPS4](https://github.com/shadps4-emu/shadPS4) or bbport. Store save states, sort them into groups and load any of them back in one click. Useful for boss practice, no-hit attempts and speedrun routing.
 
@@ -17,9 +19,21 @@ Works on **Linux** and **Windows**.
 - Deleted saves and groups go to your system trash, not straight to oblivion.
 - Finds shadPS4 and bbport save folders on its own (also the shadPS4 Flatpak).
 
+## Editing saves
+
+Select a save in your library and press **Edit** (or `E`). If the save holds more than one character, pick one. The editor opens with the game's look:
+
+- inventory and storage: add, remove or transform items, set quantities, upgrade weapons, edit gems and runes
+- stats, echoes, insight, name, appearance and playtime
+- bosses (kill or revive), flags, and teleporting to any lantern
+
+**Save** writes the changes back to that library save, and **Back** returns to the manager. A copy of the save goes to Auto-backups every time you open it in the editor, so you can always undo. Then **Load** it like any other save.
+
+The editor comes from [Noxde/Bloodborne-save-editor](https://github.com/Noxde/Bloodborne-save-editor). All the save-reading and editing work is theirs.
+
 ## Install
 
-Grab the latest build from the [Releases](../../releases) page.
+Grab the latest **BB Save Manager + Editor** build from the [Releases](../../releases) page.
 
 | System  | File | How |
 |---------|------|-----|
@@ -52,6 +66,7 @@ Grab the latest build from the [Releases](../../releases) page.
 | Ctrl+F | Search |
 | F5 | Refresh groups and saves (also happens when the window regains focus) |
 | ↑ / ↓ | Select save |
+| E | Edit save |
 | F2 | Rename save |
 | Delete | Delete save |
 
@@ -80,9 +95,11 @@ npm run build    # build installers into src-tauri/target/release/bundle
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Pushing a `v*` tag builds Linux and Windows releases on GitHub Actions as a draft release.
+Pushing a `v*-editor` tag (e.g. `v0.1.0-editor`) on this branch builds the Linux and Windows releases of the editor edition as a draft release.
 
 ## Credits
+
+Save editor: [Noxde/Bloodborne-save-editor](https://github.com/Noxde/Bloodborne-save-editor) by Noxde and Valentino Amato (GPL-3.0). Item artwork comes from the game via that project.
 
 Fonts: [Tenor Sans](https://fonts.google.com/specimen/Tenor+Sans) by Denis Masharov and [Source Sans 3](https://github.com/adobe-fonts/source-sans) by Adobe, both under the SIL Open Font License.
 
