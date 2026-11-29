@@ -2,7 +2,7 @@
 
 > This is the **editor edition**: the save manager plus a built-in save editor. The manager on its own lives on the [`main`](../../tree/main) branch.
 
-A save manager for Bloodborne on PC through [shadPS4](https://github.com/shadps4-emu/shadPS4) or bbport. Store save states, sort them into groups and load any of them back in one click. Useful for boss practice, no-hit attempts and speedrun routing.
+A save manager for Bloodborne on PC through [shadPS4](https://github.com/shadps4-emu/shadPS4), bbport, or anything else that keeps decrypted PS4 saves on disk. Store save states, sort them into groups and load any of them back in one click. Useful for boss practice, no-hit attempts and speedrun routing.
 
 Works on **Linux** and **Windows**.
 
@@ -51,6 +51,8 @@ Grab the latest **BB Save Manager + Editor** build from the [Releases](../../rel
    - bbport: `~/.local/share/bbport/user/savedata/1/CUSA00207/SPRJ0005`
 
    The `CUSA` number depends on your game's region. If bbport links its save folder to shadPS4's, either path works; the link is left as is.
+
+   Using something else? Any folder with decrypted PS4 saves (`userdata0000`, `userdata0001`, …) works: pick it with **Change**. Saves copied off a real PS4 are encrypted and need decrypting first (e.g. with Apollo Save Tool).
 2. **Library**: where your stored saves live. It defaults to `Documents/BB Save Manager`.
 3. Pick a group (or create one with **+**), then use **Import current** to store the save you're on.
 4. Select a save and **Load save**.
