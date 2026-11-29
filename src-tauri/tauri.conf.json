@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "BB Save Manager",
+  "productName": "BB Save Manager + Editor",
   "version": "0.1.0",
-  "identifier": "dev.tonifeliu.bbsavemanager",
+  "identifier": "dev.tonifeliu.bbsavemanager.editor",
   "build": {
     "beforeDevCommand": "npm run web:dev",
     "beforeBuildCommand": "npm run web:build",
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "BB Save Manager",
+        "title": "BB Save Manager + Editor",
         "width": 1290,
         "height": 760,
         "minWidth": 1290,
@@ -43,5 +43,6 @@
     "resources": [
       "resources/*"
     ]
-  }
+  },
+  "mainBinaryName": "bb-save-manager-editor"
 }

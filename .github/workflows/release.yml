@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*-editor"]
 
 permissions:
   contents: write
@@ -35,6 +35,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: BB Save Manager ${{ github.ref_name }}
+          releaseName: BB Save Manager + Editor ${{ github.ref_name }}
           releaseBody: See the README for install steps.
           releaseDraft: true
