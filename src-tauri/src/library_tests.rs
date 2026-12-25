@@ -158,3 +158,15 @@ fn rename_group_rejects_existing_name() {
     assert!(rename_group(&e.library, "A", "B").is_err());
     assert_eq!(rename_group(&e.library, "A", "Speedrun").unwrap(), "Speedrun");
 }
+
+#[test]
+fn saves_are_sorted_by_name_with_numbers_in_order() {
+    let e = env();
+    create_group(&e.library, "G").unwrap();
+    for name in ["10 - Orphan", "2 - Gascoigne", "01 - Cleric", "b", "A"] {
+        import_save(&e.game, &e.library, "G", name).unwrap();
+    }
+    let saves = list_saves(&e.library, "G").unwrap();
+    let names: Vec<&str> = saves.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["01 - Cleric", "2 - Gascoigne", "10 - Orphan", "A", "b"]);
+}
