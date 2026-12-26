@@ -11,8 +11,10 @@ Works on **Linux** and **Windows**.
 ## Features
 
 - **Import** the game's current save into your library under any name.
+- **Drop** a save folder (one with `userdata0000` in it) from your file manager onto the saves list or a group to add it. The original folder is left alone.
 - **Load** a stored save back into the game. Double-click, press Enter, or use **Reload** (Ctrl+R) to reload the last one.
 - **Groups** keep different runs apart, e.g. *No-hit*, *Any% Speedrun*, *Boss practice*. Drag a save onto a group to move it.
+- Saves are listed by name, with numbers in order (*2 - Gascoigne* comes before *10 - Orphan*).
 - **Notes** on each save, plus search across names and notes.
 - **Replace** a stored save with your current progress.
 - **Auto-backups**: before every load, the current game save is backed up. The last 10 are kept.
