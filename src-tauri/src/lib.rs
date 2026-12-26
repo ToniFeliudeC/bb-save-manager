@@ -112,6 +112,16 @@ fn import_save(state: State<AppState>, group: String, name: String) -> CmdResult
 }
 
 #[tauri::command]
+fn inspect_dropped(state: State<AppState>, path: PathBuf) -> CmdResult<String> {
+    library::check_dropped(&path, &library_dir(&state)?)
+}
+
+#[tauri::command]
+fn import_folder(state: State<AppState>, group: String, path: PathBuf, name: String) -> CmdResult<String> {
+    library::import_folder(&path, &library_dir(&state)?, &group, &name)
+}
+
+#[tauri::command]
 fn load_save(
     app: AppHandle,
     state: State<AppState>,
@@ -246,6 +256,8 @@ pub fn run() {
             delete_group,
             list_saves,
             import_save,
+            inspect_dropped,
+            import_folder,
             load_save,
             replace_save,
             rename_save,

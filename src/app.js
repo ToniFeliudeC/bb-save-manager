@@ -1,5 +1,6 @@
 const { invoke } = window.__TAURI__.core;
 const { open: openDialog } = window.__TAURI__.dialog;
+const { getCurrentWebview } = window.__TAURI__.webview;
 
 const $ = (id) => document.getElementById(id);
 
@@ -225,7 +226,7 @@ function renderSaves() {
       ? "Nothing matches your search."
       : state.group === BACKUPS
         ? "No auto-backups yet. One is made every time you load a save."
-        : "No saves here yet. Use \u201cImport current\u201d to store the game's current state.";
+        : "No saves here yet. Use \u201cImport current\u201d to store the game's current state, or drop a save folder here.";
     list.replaceChildren(li);
   } else {
     list.replaceChildren(
@@ -295,6 +296,52 @@ function endDrag(drop) {
   document.body.classList.remove("dragging");
   markDropTarget(null);
   if (drop && target) moveSave(name, target.dataset.group);
+}
+
+function fileDropTarget(position) {
+  if (!state.config.libraryDir) return null;
+  const x = position.x / window.devicePixelRatio;
+  const y = position.y / window.devicePixelRatio;
+  const group = groupAt(x, y, true);
+  if (group) return group;
+  const panel = document.elementFromPoint(x, y)?.closest(".panel.saves");
+  return panel && state.group && state.group !== BACKUPS ? panel : null;
+}
+
+function dropGroup(target) {
+  return target.dataset.group ?? state.group;
+}
+
+async function onFileDrop({ payload }) {
+  if ($("modal").open) return;
+  if (payload.type === "leave") return markDropTarget(null);
+  const target = fileDropTarget(payload.position);
+  markDropTarget(target);
+  if (payload.type !== "drop") return;
+  markDropTarget(null);
+  if (!target) return;
+  const group = dropGroup(target);
+  for (const path of payload.paths) {
+    try {
+      await importDropped(group, path);
+    } catch {}
+  }
+}
+
+async function importDropped(group, path) {
+  const folder = await call("inspect_dropped", { path });
+  const name = await modal({
+    title: "Import save",
+    text: `Copies "${folder}" into "${group}". The original folder is left as it is.`,
+    input: /^SPRJ/i.test(folder) ? defaultSaveName() : folder,
+    okLabel: "Import",
+  });
+  if (!name) return;
+  const saved = await call("import_folder", { group, path, name });
+  if (group === state.group) state.selected = saved;
+  await refreshGroups();
+  await refreshSaves();
+  toast(`Imported "${saved}" into "${group}".`);
 }
 
 function renderActions() {
@@ -569,6 +616,7 @@ function bind() {
   document.addEventListener("pointerup", () => endDrag(true));
   document.addEventListener("pointercancel", () => endDrag(false));
   window.addEventListener("blur", () => endDrag(false));
+  getCurrentWebview().onDragDropEvent(onFileDrop);
   $("btn-pick-save").onclick = pickSaveDir;
   $("btn-detect").onclick = detectSaveDir;
   $("btn-pick-library").onclick = pickLibraryDir;

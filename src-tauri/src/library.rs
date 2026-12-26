@@ -291,6 +291,29 @@ pub fn import_save(save_dir: &Path, library: &Path, group: &str, name: &str) -> 
     Ok(name)
 }
 
+pub fn check_dropped(source: &Path, library: &Path) -> Res<String> {
+    if !source.is_dir() {
+        return Err(format!("\"{}\" is not a folder. Drop the save folder that holds userdata0000.", file_name(source)));
+    }
+    if check_save_dir(source).is_err() {
+        return Err(format!("\"{}\" has no userdata0000 file, so it is not a Bloodborne save.", file_name(source)));
+    }
+    let source = fs::canonicalize(source).map_err(|e| e.to_string())?;
+    let library = fs::canonicalize(library).map_err(|e| e.to_string())?;
+    if library.starts_with(&source) {
+        return Err("That folder contains your library, so it cannot be imported.".into());
+    }
+    Ok(file_name(&source))
+}
+
+pub fn import_folder(source: &Path, library: &Path, group: &str, name: &str) -> Res<String> {
+    if group == BACKUPS {
+        return Err("Saves cannot be added to the auto-backups.".into());
+    }
+    check_dropped(source, library)?;
+    import_save(source, library, group, name)
+}
+
 fn backup_current(save_dir: &Path, library: &Path, reason: String) -> Res<()> {
     if check_save_dir(save_dir).is_err() {
         return Ok(());

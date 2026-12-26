@@ -170,3 +170,24 @@ fn saves_are_sorted_by_name_with_numbers_in_order() {
     let names: Vec<&str> = saves.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, ["01 - Cleric", "2 - Gascoigne", "10 - Orphan", "A", "b"]);
 }
+
+#[test]
+fn dropped_folders_are_imported_only_when_they_are_saves() {
+    let e = env();
+    create_group(&e.library, "G").unwrap();
+    assert_eq!(check_dropped(&e.game, &e.library).unwrap(), "SPRJ0005");
+    assert_eq!(import_folder(&e.game, &e.library, "G", "Dropped").unwrap(), "Dropped");
+    assert_eq!(read(&e.library.join("G/Dropped/userdata0000")), "first");
+    assert!(e.game.join("userdata0000").is_file());
+    assert!(import_folder(&e.game, &e.library, "G", "Dropped").is_err());
+    assert!(import_folder(&e.game, &e.library, BACKUPS, "x").is_err());
+
+    let empty = e.library.parent().unwrap().join("empty");
+    fs::create_dir_all(&empty).unwrap();
+    assert!(check_dropped(&empty, &e.library).is_err());
+    assert!(check_dropped(&e.game.join("userdata0000"), &e.library).is_err());
+
+    let outer = e.library.parent().unwrap();
+    fs::write(outer.join("userdata0000"), "x").unwrap();
+    assert!(check_dropped(outer, &e.library).is_err());
+}

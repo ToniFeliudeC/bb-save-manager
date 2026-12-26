@@ -321,6 +321,11 @@ body.dragging * {
   user-select: none;
 }
 
+.panel.saves.drop-target {
+  outline: 1px dashed var(--accent-dim);
+  outline-offset: -6px;
+}
+
 .group-list li.drop-target {
   border-color: var(--accent-dim);
   background: rgba(255, 255, 255, 0.06);
