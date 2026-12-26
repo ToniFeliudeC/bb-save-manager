@@ -239,6 +239,7 @@ ul {
 .save-list li {
   position: relative;
   cursor: pointer;
+  user-select: none;
   border: 1px solid transparent;
   border-radius: 6px;
   transition: background 0.15s, border-color 0.15s;
@@ -294,6 +295,35 @@ ul {
   width: 3px;
   border-radius: 6px 0 0 6px;
   background: var(--text);
+}
+
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  max-width: 260px;
+  padding: 6px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+body.dragging,
+body.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.panel.saves.drop-target {
+  outline: 1px dashed var(--accent-dim);
+  outline-offset: -6px;
 }
 
 .group-list li.drop-target {

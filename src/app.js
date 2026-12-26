@@ -1,5 +1,6 @@
 const { invoke } = window.__TAURI__.core;
 const { open: openDialog } = window.__TAURI__.dialog;
+const { getCurrentWebview } = window.__TAURI__.webview;
 
 const $ = (id) => document.getElementById(id);
 
@@ -180,18 +181,6 @@ function renderGroups() {
         count.textContent = group.count;
         li.append(count);
         li.ondblclick = () => renameGroup(group.name);
-        li.ondragover = (e) => {
-          if (group.name === state.group) return;
-          e.preventDefault();
-          li.classList.add("drop-target");
-        };
-        li.ondragleave = () => li.classList.remove("drop-target");
-        li.ondrop = (e) => {
-          e.preventDefault();
-          li.classList.remove("drop-target");
-          const name = e.dataTransfer.getData("text/plain");
-          if (name) moveSave(name, group.name);
-        };
       }
       li.onclick = () => selectGroup(group.name);
       return li;
@@ -237,7 +226,7 @@ function renderSaves() {
       ? "Nothing matches your search."
       : state.group === BACKUPS
         ? "No auto-backups yet. One is made every time you load a save."
-        : "No saves here yet. Use \u201cImport current\u201d to store the game's current state.";
+        : "No saves here yet. Use \u201cImport current\u201d to store the game's current state, or drop a save folder here.";
     list.replaceChildren(li);
   } else {
     list.replaceChildren(
@@ -260,14 +249,99 @@ function renderSaves() {
         li.onclick = () => selectSave(save.name);
         li.ondblclick = () => loadSave(state.group, save.name);
         if (state.group !== BACKUPS) {
-          li.draggable = true;
-          li.ondragstart = (e) => e.dataTransfer.setData("text/plain", save.name);
+          li.onpointerdown = (e) => {
+            if (e.button === 0) drag = { name: save.name, x: e.clientX, y: e.clientY, ghost: null, target: null };
+          };
         }
         return li;
       }),
     );
   }
   renderActions();
+}
+
+let drag = null;
+
+function groupAt(x, y, allowCurrent = false) {
+  const li = document.elementFromPoint(x, y)?.closest("#group-list li[data-group]");
+  if (!li || li.classList.contains("special")) return null;
+  if (!allowCurrent && li.dataset.group === state.group) return null;
+  return li;
+}
+
+function markDropTarget(target) {
+  document.querySelectorAll(".drop-target").forEach((el) => el !== target && el.classList.remove("drop-target"));
+  target?.classList.add("drop-target");
+}
+
+function onDragMove(e) {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.ghost = Object.assign(document.createElement("div"), { className: "drag-ghost", textContent: drag.name });
+    document.body.append(drag.ghost);
+    document.body.classList.add("dragging");
+  }
+  drag.ghost.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 10}px)`;
+  drag.target = groupAt(e.clientX, e.clientY);
+  markDropTarget(drag.target);
+}
+
+function endDrag(drop) {
+  if (!drag) return;
+  const { name, ghost, target } = drag;
+  drag = null;
+  if (!ghost) return;
+  ghost.remove();
+  document.body.classList.remove("dragging");
+  markDropTarget(null);
+  if (drop && target) moveSave(name, target.dataset.group);
+}
+
+function fileDropTarget(position) {
+  if (!state.config.libraryDir) return null;
+  const x = position.x / window.devicePixelRatio;
+  const y = position.y / window.devicePixelRatio;
+  const group = groupAt(x, y, true);
+  if (group) return group;
+  const panel = document.elementFromPoint(x, y)?.closest(".panel.saves");
+  return panel && state.group && state.group !== BACKUPS ? panel : null;
+}
+
+function dropGroup(target) {
+  return target.dataset.group ?? state.group;
+}
+
+async function onFileDrop({ payload }) {
+  if ($("modal").open) return;
+  if (payload.type === "leave") return markDropTarget(null);
+  const target = fileDropTarget(payload.position);
+  markDropTarget(target);
+  if (payload.type !== "drop") return;
+  markDropTarget(null);
+  if (!target) return;
+  const group = dropGroup(target);
+  for (const path of payload.paths) {
+    try {
+      await importDropped(group, path);
+    } catch {}
+  }
+}
+
+async function importDropped(group, path) {
+  const folder = await call("inspect_dropped", { path });
+  const name = await modal({
+    title: "Import save",
+    text: `Copies "${folder}" into "${group}". The original folder is left as it is.`,
+    input: /^SPRJ/i.test(folder) ? defaultSaveName() : folder,
+    okLabel: "Import",
+  });
+  if (!name) return;
+  const saved = await call("import_folder", { group, path, name });
+  if (group === state.group) state.selected = saved;
+  await refreshGroups();
+  await refreshSaves();
+  toast(`Imported "${saved}" into "${group}".`);
 }
 
 function renderActions() {
@@ -495,6 +569,7 @@ function moveSelection(step) {
 
 function onKey(e) {
   if ($("modal").open) return;
+  if (drag && e.key === "Escape") return endDrag(false);
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
@@ -560,6 +635,11 @@ function onKey(e) {
 function bind() {
   document.addEventListener("keydown", onKey);
   document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("pointermove", onDragMove);
+  document.addEventListener("pointerup", () => endDrag(true));
+  document.addEventListener("pointercancel", () => endDrag(false));
+  window.addEventListener("blur", () => endDrag(false));
+  getCurrentWebview().onDragDropEvent(onFileDrop);
   $("btn-pick-save").onclick = pickSaveDir;
   $("btn-detect").onclick = detectSaveDir;
   $("btn-pick-library").onclick = pickLibraryDir;
