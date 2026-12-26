@@ -180,18 +180,6 @@ function renderGroups() {
         count.textContent = group.count;
         li.append(count);
         li.ondblclick = () => renameGroup(group.name);
-        li.ondragover = (e) => {
-          if (group.name === state.group) return;
-          e.preventDefault();
-          li.classList.add("drop-target");
-        };
-        li.ondragleave = () => li.classList.remove("drop-target");
-        li.ondrop = (e) => {
-          e.preventDefault();
-          li.classList.remove("drop-target");
-          const name = e.dataTransfer.getData("text/plain");
-          if (name) moveSave(name, group.name);
-        };
       }
       li.onclick = () => selectGroup(group.name);
       return li;
@@ -260,14 +248,53 @@ function renderSaves() {
         li.onclick = () => selectSave(save.name);
         li.ondblclick = () => loadSave(state.group, save.name);
         if (state.group !== BACKUPS) {
-          li.draggable = true;
-          li.ondragstart = (e) => e.dataTransfer.setData("text/plain", save.name);
+          li.onpointerdown = (e) => {
+            if (e.button === 0) drag = { name: save.name, x: e.clientX, y: e.clientY, ghost: null, target: null };
+          };
         }
         return li;
       }),
     );
   }
   renderActions();
+}
+
+let drag = null;
+
+function groupAt(x, y, allowCurrent = false) {
+  const li = document.elementFromPoint(x, y)?.closest("#group-list li[data-group]");
+  if (!li || li.classList.contains("special")) return null;
+  if (!allowCurrent && li.dataset.group === state.group) return null;
+  return li;
+}
+
+function markDropTarget(target) {
+  document.querySelectorAll(".drop-target").forEach((el) => el !== target && el.classList.remove("drop-target"));
+  target?.classList.add("drop-target");
+}
+
+function onDragMove(e) {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.ghost = Object.assign(document.createElement("div"), { className: "drag-ghost", textContent: drag.name });
+    document.body.append(drag.ghost);
+    document.body.classList.add("dragging");
+  }
+  drag.ghost.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 10}px)`;
+  drag.target = groupAt(e.clientX, e.clientY);
+  markDropTarget(drag.target);
+}
+
+function endDrag(drop) {
+  if (!drag) return;
+  const { name, ghost, target } = drag;
+  drag = null;
+  if (!ghost) return;
+  ghost.remove();
+  document.body.classList.remove("dragging");
+  markDropTarget(null);
+  if (drop && target) moveSave(name, target.dataset.group);
 }
 
 function renderActions() {
@@ -473,6 +500,7 @@ function moveSelection(step) {
 
 function onKey(e) {
   if ($("modal").open) return;
+  if (drag && e.key === "Escape") return endDrag(false);
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
@@ -537,6 +565,10 @@ function onKey(e) {
 function bind() {
   document.addEventListener("keydown", onKey);
   document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("pointermove", onDragMove);
+  document.addEventListener("pointerup", () => endDrag(true));
+  document.addEventListener("pointercancel", () => endDrag(false));
+  window.addEventListener("blur", () => endDrag(false));
   $("btn-pick-save").onclick = pickSaveDir;
   $("btn-detect").onclick = detectSaveDir;
   $("btn-pick-library").onclick = pickLibraryDir;
